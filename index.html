@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Module 5 - Best Friends! 🍎</title>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-300: #F9C97A; --primary-500: #F4A329; --primary-700: #B45309;
+            --secondary-500: #2BB6B4; --bg: #FFF7F2; --surface: #FFFFFF;
+            --border: #E6E9EF; --text: #1F2937; --success: #2F9E44; --error: #D92D20;
+        }
+
+        body {
+            font-family: 'Nunito', sans-serif; background-color: var(--bg);
+            margin: 0; padding: 15px; display: flex; flex-direction: column; align-items: center;
+        }
+
+        .app-container {
+            width: 100%; max-width: 800px; background: var(--surface);
+            padding: 20px; border-radius: 24px; box-shadow: 0 10px 30px rgba(0,0,0,0.06);
+        }
+
+        .flashcard-section {
+            background: var(--primary-300); padding: 15px; border-radius: 20px;
+            margin-bottom: 25px; text-align: center;
+        }
+
+        .card-counter {
+            font-weight: 800; color: var(--primary-700); background: white;
+            padding: 4px 12px; border-radius: 999px; margin-bottom: 10px; display: inline-block;
+        }
+
+        .card {
+            width: 100%; max-width: 280px; height: 160px; 
+            margin: 10px auto; cursor: pointer; perspective: 1000px;
+        }
+
+        .card-inner {
+            position: relative; width: 100%; height: 100%;
+            transition: transform 0.6s; transform-style: preserve-3d;
+        }
+
+        .card.is-flipped .card-inner { transform: rotateY(180deg); }
+
+        .card-face {
+            position: absolute; width: 100%; height: 100%;
+            backface-visibility: hidden; display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            border-radius: 16px; background: white; padding: 15px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.08); box-sizing: border-box;
+        }
+
+        .card-front h2 { color: var(--primary-700); font-size: 1.5rem; margin: 0; }
+        .card-front p { font-style: italic; color: #666; font-size: 0.85rem; margin-top: 8px; }
+
+        .tabs { display: flex; gap: 10px; margin-bottom: 20px; }
+        .tab-btn {
+            flex: 1; padding: 15px; border: none; border-radius: 12px;
+            background: var(--border); cursor: pointer; font-weight: 700; font-size: 1rem;
+        }
+        .tab-btn.active { background: var(--secondary-500); color: white; }
+
+        .q-block { border: 2px solid var(--border); padding: 20px; border-radius: 20px; margin-bottom: 15px; background: white; }
+        .q-title { font-weight: 800; margin-bottom: 15px; font-size: 1.1rem; display: block; }
+        .options { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+        
+        .opt-btn {
+            padding: 16px; border: 2px solid var(--border);
+            border-radius: 12px; background: white; cursor: pointer;
+            font-weight: 700; font-size: 1.2rem; transition: 0.2s;
+            font-family: inherit;
+        }
+        
+        .correct { background: var(--success) !important; color: white; border-color: var(--success); }
+        .wrong { background: var(--error) !important; color: white; border-color: var(--error); }
+        .disabled { pointer-events: none; opacity: 0.7; }
+        
+        .feedback-msg { margin-top: 10px; font-weight: 800; text-align: center; display: none; }
+
+        .summary-box {
+            background: var(--primary-300); padding: 25px; border-radius: 20px;
+            text-align: center; margin-top: 30px; border: 3px dashed var(--primary-700);
+        }
+        .motivation-msg {
+            font-size: 1.2rem; font-weight: 800; color: var(--primary-700);
+            margin: 15px 0; font-style: italic;
+        }
+        .restart-btn {
+            background: var(--surface); color: var(--primary-700);
+            border: 2px solid var(--primary-700); padding: 12px 24px;
+            border-radius: 999px; font-weight: 800; cursor: pointer; transition: 0.3s;
+        }
+        .restart-btn:hover { background: var(--primary-700); color: white; }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <h1 style="text-align: center; color: var(--primary-700);">Best Friends! 🍕</h1>
+
+    <div class="flashcard-section">
+        <div class="card-counter" id="card-counter">1 / 15</div>
+        <div class="card" onclick="this.classList.toggle('is-flipped')">
+            <div class="card-inner">
+                <div class="card-face card-front">
+                    <h2 id="en-w">Apple</h2>
+                    <p id="en-ex">I have got an apple.</p>
+                </div>
+                <div class="card-face card-back"><h2 id="hu-w">Alma</h2></div>
+            </div>
+        </div>
+        <div style="display:flex; justify-content:center; gap:15px;">
+            <button class="opt-btn" style="padding: 10px 20px" onclick="changeC(-1)">⬅️</button>
+            <button class="opt-btn" style="padding: 10px 20px" onclick="changeC(1)">➡️</button>
+        </div>
+    </div>
+
+    <div class="tabs">
+        <button class="tab-btn active" id="btn-vocab" onclick="setTab('vocab')">Vocabulary (20)</button>
+        <button class="tab-btn" id="btn-gram" onclick="setTab('gram')">Grammar (20)</button>
+    </div>
+
+    <div id="quiz-root"></div>
+
+    <div id="summary-area" class="summary-box">
+        <h2 id="res-title">Eredményed</h2>
+        <p id="res-points" style="font-size: 1.3rem; font-weight: 700;">Pontszám: 0 / 40</p>
+        <p id="res-percent" style="font-size: 1.3rem; font-weight: 700;">Százalék: 0%</p>
+        <div class="motivation-msg">"Szuper vagy! Meg tudod csinálni, csak így tovább! 🌟"</div>
+        <button class="restart-btn" onclick="resetCurrentTab()">Ez a rész újra</button>
+    </div>
+</div>
+
+<script>
+    const flashcards = [
+        {en:"Apple", hu:"Alma", ex:"I like red apples."}, {en:"Banana", hu:"Banán", ex:"A banana is yellow."},
+        {en:"Burger", hu:"Húspogácsa", ex:"He eats a big burger."}, {en:"Pizza", hu:"Pizza", ex:"Let's share a pizza!"},
+        {en:"Carrots", hu:"Répa", ex:"Rabbits love carrots."}, {en:"Cake", hu:"Torta", ex:"A cake for your birthday."},
+        {en:"Milk", hu:"Tej", ex:"Cats drink milk."}, {en:"Juice", hu:"Gyümölcslé", ex:"Orange juice is sweet."},
+        {en:"Water", hu:"Víz", ex:"Water is healthy."}, {en:"Hungry", hu:"Éhes", ex:"I am hungry! Let's eat."},
+        {en:"Thirsty", hu:"Szomjas", ex:"I am thirsty. Water, please."}, {en:"Share", hu:"Megoszt", ex:"Share with your friends."},
+        {en:"Chips", hu:"Sültkrumpli", ex:"I like chips."}, {en:"Sandwich", hu:"Szendvics", ex:"A cheese sandwich."},
+        {en:"Best friend", hu:"Legjobb barát", ex:"You are my best friend."}
+    ];
+
+    const quizData = {
+        vocab: [
+            {q: "I am ___. I want a burger.", opts: ["hungry", "thirsty", "milk"], a: "hungry"},
+            {q: "A yellow fruit:", opts: ["apple", "banana", "chips"], a: "banana"},
+            {q: "I want to drink. I am ___.", opts: ["hungry", "thirsty", "share"], a: "thirsty"},
+            {q: "Rabbits love ___.", opts: ["carrots", "cake", "pizza"], a: "carrots"},
+            {q: "Orange or Apple ___.", opts: ["juice", "milk", "water"], a: "juice"},
+            {q: "Round Italian food:", opts: ["pizza", "sandwich", "apple"], a: "pizza"},
+            {q: "White drink from cows:", opts: ["milk", "juice", "water"], a: "milk"},
+            {q: "A sweet birthday food:", opts: ["cake", "burger", "pizza"], a: "cake"},
+            {q: "Let's ___ the pizza!", opts: ["share", "drink", "hungry"], a: "share"},
+            {q: "Tom is my ___ friend.", opts: ["best", "hungry", "cake"], a: "best"},
+            {q: "Bread + Ham = ___", opts: ["sandwich", "juice", "milk"], a: "sandwich"},
+            {q: "Red fruit:", opts: ["apple", "banana", "carrot"], a: "apple"},
+            {q: "Potatoes in a bag:", opts: ["chips", "cake", "pizza"], a: "chips"},
+            {q: "Healthy transparent drink:", opts: ["water", "juice", "milk"], a: "water"},
+            {q: "I ___ a burger.", opts: ["eat", "drink", "has"], a: "eat"},
+            {q: "I ___ water.", opts: ["drink", "eat", "share"], a: "drink"},
+            {q: "My ___ are nice.", opts: ["friends", "apples", "milks"], a: "friends"},
+            {q: "I like ___ juice.", opts: ["orange", "pizza", "burger"], a: "orange"},
+            {q: "The banana is ___.", opts: ["yellow", "red", "blue"], a: "yellow"},
+            {q: "I love my ___!", opts: ["best friends", "water", "milk"], a: "best friends"}
+        ],
+        gram: [
+            {q: "I ___ got an apple.", opts: ["have", "has", "am"], a: "have"},
+            {q: "She ___ got a pizza.", opts: ["has", "have", "is"], a: "has"},
+            {q: "He ___ got a banana.", opts: ["has", "have", "are"], a: "has"},
+            {q: "I ___ like carrots.", opts: ["don't", "doesn't", "no"], a: "don't"},
+            {q: "___ you like pizza?", opts: ["Do", "Does", "Has"], a: "Do"},
+            {q: "Yes, I ___.", opts: ["do", "does", "am"], a: "do"},
+            {q: "No, I ___.", opts: ["don't", "doesn't", "not"], a: "don't"},
+            {q: "It ___ got four legs.", opts: ["has", "have", "is"], a: "has"},
+            {q: "We ___ got milk.", opts: ["have", "has", "are"], a: "have"},
+            {q: "They ___ got burgers.", opts: ["have", "has", "is"], a: "have"},
+            {q: "He ___ like milk.", opts: ["doesn't", "don't", "not"], a: "doesn't"},
+            {q: "She ___ like apples.", opts: ["doesn't", "don't", "not"], a: "doesn't"},
+            {q: "___ he like cake?", opts: ["Does", "Do", "Is"], a: "Does"},
+            {q: "___ she like juice?", opts: ["Does", "Do", "Has"], a: "Does"},
+            {q: "I haven't ___ a sandwich.", opts: ["got", "get", "has"], a: "got"},
+            {q: "You ___ got water.", opts: ["have", "has", "are"], a: "have"},
+            {q: "Tom ___ got a burger.", opts: ["has", "have", "is"], a: "has"},
+            {q: "We ___ like chips.", opts: ["don't", "doesn't", "not"], a: "don't"},
+            {q: "___ they like pizza?", opts: ["Do", "Does", "Have"], a: "Do"},
+            {q: "I ___ got a best friend.", opts: ["have", "has", "am"], a: "have"}
+        ]
+    };
+
+    let cIdx = 0, activeTab = 'vocab';
+    let results = { vocab: { score: 0 }, gram: { score: 0 } };
+
+    function changeC(s) {
+        cIdx = (cIdx + s + flashcards.length) % flashcards.length;
+        document.getElementById('card-counter').innerText = `${cIdx+1} / ${flashcards.length}`;
+        document.getElementById('en-w').innerText = flashcards[cIdx].en;
+        document.getElementById('hu-w').innerText = flashcards[cIdx].hu;
+        document.getElementById('en-ex').innerText = flashcards[cIdx].ex;
+    }
+
+    function setTab(t) {
+        activeTab = t;
+        document.getElementById('btn-vocab').classList.toggle('active', t === 'vocab');
+        document.getElementById('btn-gram').classList.toggle('active', t === 'gram');
+        renderQuiz();
+        updateSummary();
+    }
+
+    function renderQuiz() {
+        const root = document.getElementById('quiz-root');
+        root.innerHTML = '';
+        quizData[activeTab].forEach((item, i) => {
+            const div = document.createElement('div');
+            div.className = 'q-block';
+            div.innerHTML = `
+                <span class="q-title">${i+1}. ${item.q}</span>
+                <div class="options" id="box-${activeTab}-${i}">
+                    ${item.opts.map((o, optIdx) => `
+                        <button class="opt-btn" id="btn-${activeTab}-${i}-${optIdx}" 
+                                onclick="checkAnswer(this, ${i})">
+                            ${o}
+                        </button>`).join('')}
+                </div>
+                <div class="feedback-msg" id="msg-${activeTab}-${i}"></div>
+            `;
+            root.appendChild(div);
+        });
+    }
+
+    function checkAnswer(btn, qIdx) {
+        const item = quizData[activeTab][qIdx];
+        const correct = item.a;
+        const selected = btn.innerText.trim();
+        
+        const box = document.getElementById(`box-${activeTab}-${qIdx}`);
+        const msg = document.getElementById(`msg-${activeTab}-${qIdx}`);
+        
+        // Letiltjuk az összes gombot ebben a kérdésben
+        Array.from(box.children).forEach(b => b.classList.add('disabled'));
+
+        if(selected === correct) {
+            btn.classList.add('correct');
+            results[activeTab].score += 2;
+            msg.innerText = "Helyes! +2 pont ✅"; msg.style.color = "var(--success)";
+            confetti({ particleCount: 25, spread: 50, origin: { y: 0.9 } });
+        } else {
+            btn.classList.add('wrong');
+            msg.innerHTML = `Helyes: <b>${correct}</b> ❌`; msg.style.color = "var(--error)";
+            // Megmutatjuk a helyeset
+            Array.from(box.children).forEach(b => {
+                if(b.innerText.trim() === correct) b.classList.add('correct');
+            });
+        }
+        msg.style.display = 'block';
+        updateSummary();
+    }
+
+    function updateSummary() {
+        const total = quizData[activeTab].length * 2;
+        const current = results[activeTab].score;
+        const pct = Math.round((current / total) * 100) || 0;
+        document.getElementById('res-title').innerText = activeTab === 'vocab' ? "Szókincs Eredmény" : "Nyelvtan Eredmény";
+        document.getElementById('res-points').innerText = `Pontszám: ${current} / ${total} pont`;
+        document.getElementById('res-percent').innerText = `Százalék: ${pct}%`;
+    }
+
+    function resetCurrentTab() {
+        results[activeTab].score = 0;
+        renderQuiz();
+        updateSummary();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // Start
+    renderQuiz();
+    updateSummary();
+</script>
+</body>
+</html>
